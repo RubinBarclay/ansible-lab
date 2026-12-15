@@ -1,0 +1,38 @@
+FROM debian:stable-slim
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Package index (/var/lib/apt/lists) and the nginx .deb (/var/cache/apt/archives)
+# both stay in the image on purpose — the lab's manual-configuration step
+# installs nginx later with no apt-get update and 0 B to download. openssh
+# and python3 are installed for real right away since the lab needs them
+# running from the start.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        openssh-server \
+        python3 \
+        sudo \
+    && apt-get install -y --download-only nginx \
+    && rm -rf /tmp/*.deb
+
+RUN mkdir -p /run/sshd \
+    && useradd -m -s /bin/bash lab \
+    && usermod -aG sudo lab \
+    && echo "lab ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/lab \
+    && mkdir -p /home/lab/.ssh \
+    && chmod 700 /home/lab/.ssh
+
+COPY authorized_keys /home/lab/.ssh/authorized_keys
+RUN chown -R lab:lab /home/lab/.ssh \
+    && chmod 600 /home/lab/.ssh/authorized_keys
+
+# Key-only auth: the lab user has no password set, so password auth has
+# nothing to succeed with anyway, but make the policy explicit.
+RUN sed -i \
+    -e 's/^#\?PasswordAuthentication .*/PasswordAuthentication no/' \
+    -e 's/^#\?PermitRootLogin .*/PermitRootLogin no/' \
+    /etc/ssh/sshd_config
+
+EXPOSE 22 80
+
+CMD ["/usr/sbin/sshd", "-D"]

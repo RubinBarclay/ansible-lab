@@ -1,0 +1,2 @@
+# Private key — never commit. authorized_keys/lab_key.pub (public) are fine.
+ssh/lab_key
