@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# usage: containers.sh start <num_hosts> | stop
+source "$(dirname "$0")/lab.conf"
+
+usage() {
+  echo "usage: $0 start <num_hosts 1-$MAX_HOSTS> | stop" >&2
+  exit 1
+}
+
+case "${1:-}" in
+start)
+  N=${2:-}
+  if ! [[ $N =~ ^[0-9]+$ ]] || ((N < 1 || N > MAX_HOSTS)); then
+    usage
+  fi
+
+  if [[ -n $(podman ps -aq --filter name='^lab-') ]]; then
+    echo "lab containers already exist, run: $0 stop" >&2
+    exit 1
+  fi
+
+  for i in $(seq 1 "$N"); do
+    podman run -d --name "lab-$(printf '%02d' "$i")" \
+      -p "$((SSH_BASE + i)):22" \
+      -p "$((WEB_BASE + i)):$((WEB_BASE + i))" \
+      "$IMAGE" >/dev/null
+  done
+  echo "started $N containers"
+  ;;
+stop)
+  podman ps -aq --filter name='^lab-' | xargs -r podman rm -f >/dev/null
+  echo "removed all lab containers"
+  ;;
+*)
+  usage
+  ;;
+esac

@@ -2,15 +2,9 @@
 
 # Sequential variant of shell script: One host at a time
 
-N=${1:?required: $0 <num_hosts>}
-LAB_DIR="$HOME/ansible-lab"
-KEY="$LAB_DIR/ssh/lab_key"
-INDEX="$LAB_DIR/web/index.html"
-TARGET=127.0.0.1
-REMOTE_USER=lab
+source "$(dirname "$0")/lab.conf"
 
-SSH_BASE=9000 # host i -> SSH port 9000+i
-WEB_BASE=9100 # host i -> web port 9100+i (WSL and container will use the same e.g. 9101:9101)
+N=${1:?required: $0 <num_hosts>}
 
 # -i lab_key : SSH auth key
 # -o StrictHostKeyChecking=no : prevent confirmation prompt that hangs script
@@ -18,7 +12,7 @@ WEB_BASE=9100 # host i -> web port 9100+i (WSL and container will use the same e
 # -o LogLevel=ERROR : Hide warnings, not errors
 # -o BatchMode=yes : dont ask for passwords
 # -o ConnectTimeout=5 : timeout after 5s
-SSH_OPTS=(-i "$KEY" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o BatchMode=yes -o ConnectTimeout=5-)
+SSH_OPTS=(-i "$KEY" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o BatchMode=yes -o ConnectTimeout=5)
 
 configure_host() {
   local i=$1
@@ -29,13 +23,14 @@ configure_host() {
   # Step 1: install nginx (from cached package, no apt-get update)
   ssh "${remote[@]}" "sudo apt-get install -y nginx" >/dev/null || return 1
 
-  # Step 2: transfer index.html
-  ssh "${remote[@]}" "sudo tee /var/www/html/index.html >/dev/null" <"$INDEX" || return 1
+  # Step 2. create a unique index.html and transfer it
+  sed -e "s/__ID__/$i/g" -e "s/__PORT__/$web_port/g" "$TEMPLATE" |
+    ssh "${remote[@]}" "sudo tee /var/www/html/index.html >/dev/null" || return 1
 
   # Step 3: set a unique listen port
   ssh "${remote[@]}" "sudo sed -i 's/listen 80 /listen ${web_port} /; s/listen \[::\]:80 /listen [::]:${web_port} /' /etc/nginx/sites-available/default" || return 1
 
-  # Step 4:  start nginx (no systemd: use the binary; reload if already running)
+  # Step 4: start nginx (no systemd, reload if already running)
   ssh "${remote[@]}" "sudo nginx -s reload 2>/dev/null || sudo nginx" || return 1
 }
 
