@@ -241,3 +241,30 @@ ansible-lab/script on  main
 </body>
 </html>
 ```
+
+== verify.sh
+```
+❯ podman ps
+CONTAINER ID  IMAGE                                     COMMAND            CREATED         STATUS         PORTS                                                 NAMES
+c6c69535e779  localhost/ansible-lab/debian-base:latest  /usr/sbin/sshd -D  39 minutes ago  Up 39 minutes  0.0.0.0:9001->22/tcp, 0.0.0.0:9101->9101/tcp, 80/tcp  lab-01
+67e9da324ba2  localhost/ansible-lab/debian-base:latest  /usr/sbin/sshd -D  39 minutes ago  Up 39 minutes  0.0.0.0:9002->22/tcp, 0.0.0.0:9102->9102/tcp, 80/tcp  lab-02
+ee6e3f22c803  localhost/ansible-lab/debian-base:latest  /usr/sbin/sshd -D  39 minutes ago  Up 39 minutes  0.0.0.0:9003->22/tcp, 0.0.0.0:9103->9103/tcp, 80/tcp  lab-03
+9cbd104d431d  localhost/ansible-lab/debian-base:latest  /usr/sbin/sshd -D  39 minutes ago  Up 39 minutes  0.0.0.0:9004->22/tcp, 0.0.0.0:9104->9104/tcp, 80/tcp  lab-04
+c8c74910a961  localhost/ansible-lab/debian-base:latest  /usr/sbin/sshd -D  39 minutes ago  Up 39 minutes  0.0.0.0:9005->22/tcp, 0.0.0.0:9105->9105/tcp, 80/tcp  lab-05
+
+ansible-lab/script on  main [?⇡]
+❯ chmod +x verify.sh
+
+ansible-lab/script on  main [?⇡]
+❯ ./verify.sh 5
+host 1 ok (port 9101)
+host 2 ok (port 9102)
+host 3 ok (port 9103)
+host 4 ok (port 9104)
+host 5 ok (port 9105)
+verified: 5/5 ok
+
+ansible-lab/script on  main [?⇡]
+❯ ./containers.sh stop
+removed all lab containers
+```
