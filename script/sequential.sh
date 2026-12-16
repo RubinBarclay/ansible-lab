@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 
-# Sequential variant of shell script: One host at a time
+# Sequential variant of shell script: Configure N hosts, one at a time
+# usage: ./sequential.sh <num_hosts>
 
 source "$(dirname "$0")/lab.conf"
 

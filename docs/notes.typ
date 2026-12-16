@@ -268,3 +268,79 @@ ansible-lab/script on  main [?⇡]
 ❯ ./containers.sh stop
 removed all lab containers
 ```
+
+= Parallelism: Ansible vs shell scripts
+
+Three Ansible settings get mixed up easily. This pins down what each one
+means, how the two bash scripts map onto them, and a small test to check a
+claim before relying on it in the report.
+
+== Three settings, not one knob
+
+*forks* — the maximum number of hosts Ansible works on at the same time
+(default 5). It's a worker pool: as soon as one host finishes, the next one
+starts — a sliding window, not batches of 5.
+
+#text(size: 9pt, fill: gray)[
+  Note: the sliding-window behaviour of `forks` is not yet verified here —
+  see the test below.
+]
+
+*strategy* — how tasks are ordered across hosts.
+- *linear* (default): task 1 runs on every host (up to `forks` at a time),
+  and only once *all* hosts have finished it does task 2 start anywhere.
+- *free*: each host runs through all its tasks at its own pace, not waiting
+  on the others.
+
+*serial* — an actual batch mode. `serial: 5` runs the whole play on 5 hosts
+at a time; each batch finishes every task before the next batch starts.
+
+```yaml
+- hosts: all
+  strategy: free   # or: linear (default), or set serial: 5 instead
+  tasks:
+    - ...
+```
+
+== How the bash scripts map onto this
+
+- *Sequential script*: one host at a time, every step for that host, then
+  the next. No concurrency at all.
+- *Parallel script*: background jobs with `&`, capped with:
+  ```sh
+  while (( $(jobs -rp | wc -l) >= PARALLEL )); do wait -n; done
+  ```
+  Also a sliding window — max `PARALLEL` hosts running at once, a new one
+  starts the moment one finishes — and each host runs all its steps
+  independently of the others. That's the same shape as Ansible's *free*
+  strategy, not the default *linear*.
+
+*For the Method section:* set `PARALLEL` equal to Ansible's `forks` (default
+5) so the two are comparable, and state explicitly which `strategy` was used.
+
+== To verify: is forks really a sliding window?
+
+10 hosts, run with `ansible-playbook -f 2`. First host sleeps 10 s, the
+other nine sleep 1 s:
+
+```yaml
+- hosts: all
+  gather_facts: false
+  tasks:
+    - name: sleep to test fork concurrency
+      ansible.builtin.command: >
+        sleep {{ 10 if inventory_hostname == (groups['all'] | first) else 1 }}
+```
+
+~10 s total → sliding window. ~14 s total → batches of 2.
+
+*To-do:* run this test and record the actual result here. The
+sliding-window claim for `forks` is not yet verified — unlike the all-hosts
+barrier between tasks under `linear`, which is documented behaviour, not an
+assumption.
+
+== For the report's "Ansible settings" scenario
+
+- `forks`: 5 vs 15 vs 30
+- `strategy`: linear vs free
+- optionally: `serial`
