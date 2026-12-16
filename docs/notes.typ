@@ -344,3 +344,151 @@ assumption.
 - `forks`: 5 vs 15 vs 30
 - `strategy`: linear vs free
 - optionally: `serial`
+
+
+= Ansible test commands (Phase 2)
+```
+nix-shell -p ansible
+ansible --version
+```
+```
+cd ~/ansible-lab/ansible
+./../script/gen-inventory.sh 1 > inventory.ini      # start with 1 host
+../script/containers.sh start 1
+ansible web -m ping                                   # SSH + Python working?
+ansible-playbook playbook.yml
+../script/verify.sh 1
+ansible-playbook playbook.yml                         # re-run: expect changed=0
+```
+== Ansible config verification
+```
+[nix-shell:~/ansible-lab/ansible]$ ./../script/gen-inventory.sh 15 > inventory.ini
+
+[nix-shell:~/ansible-lab/ansible]$ ../script/containers.sh start 15
+started 15 containers
+
+[nix-shell:~/ansible-lab/ansible]$ ansible-playbook playbook.yml
+
+PLAY [Configure web servers] **********************************************************************************************************
+
+TASK [Install nginx] ******************************************************************************************************************
+changed: [lab-04]
+changed: [lab-05]
+changed: [lab-03]
+changed: [lab-02]
+changed: [lab-01]
+changed: [lab-07]
+changed: [lab-10]
+changed: [lab-06]
+changed: [lab-08]
+changed: [lab-09]
+changed: [lab-11]
+changed: [lab-12]
+changed: [lab-13]
+changed: [lab-15]
+changed: [lab-14]
+
+TASK [Render index.html] **************************************************************************************************************
+changed: [lab-04]
+changed: [lab-02]
+changed: [lab-03]
+changed: [lab-05]
+changed: [lab-01]
+changed: [lab-10]
+changed: [lab-08]
+changed: [lab-06]
+changed: [lab-07]
+changed: [lab-09]
+changed: [lab-15]
+changed: [lab-13]
+changed: [lab-14]
+changed: [lab-11]
+changed: [lab-12]
+
+TASK [Set listen port] ****************************************************************************************************************
+changed: [lab-05]
+changed: [lab-01]
+changed: [lab-03]
+changed: [lab-04]
+changed: [lab-02]
+changed: [lab-07]
+changed: [lab-06]
+changed: [lab-09]
+changed: [lab-10]
+changed: [lab-08]
+changed: [lab-11]
+changed: [lab-12]
+changed: [lab-14]
+changed: [lab-13]
+changed: [lab-15]
+
+TASK [Start nginx] ********************************************************************************************************************
+changed: [lab-04]
+changed: [lab-02]
+changed: [lab-01]
+changed: [lab-03]
+changed: [lab-05]
+changed: [lab-06]
+changed: [lab-09]
+changed: [lab-07]
+changed: [lab-08]
+changed: [lab-10]
+changed: [lab-12]
+changed: [lab-11]
+changed: [lab-13]
+changed: [lab-14]
+changed: [lab-15]
+
+RUNNING HANDLER [Reload nginx] ********************************************************************************************************
+changed: [lab-04]
+changed: [lab-01]
+changed: [lab-02]
+changed: [lab-03]
+changed: [lab-05]
+changed: [lab-06]
+changed: [lab-08]
+changed: [lab-07]
+changed: [lab-09]
+changed: [lab-10]
+changed: [lab-13]
+changed: [lab-11]
+changed: [lab-14]
+changed: [lab-15]
+changed: [lab-12]
+
+PLAY RECAP ****************************************************************************************************************************
+lab-01                     : ok=5    changed=5    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+lab-02                     : ok=5    changed=5    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+lab-03                     : ok=5    changed=5    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+lab-04                     : ok=5    changed=5    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+lab-05                     : ok=5    changed=5    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+lab-06                     : ok=5    changed=5    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+lab-07                     : ok=5    changed=5    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+lab-08                     : ok=5    changed=5    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+lab-09                     : ok=5    changed=5    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+lab-10                     : ok=5    changed=5    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+lab-11                     : ok=5    changed=5    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+lab-12                     : ok=5    changed=5    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+lab-13                     : ok=5    changed=5    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+lab-14                     : ok=5    changed=5    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+lab-15                     : ok=5    changed=5    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+
+
+[nix-shell:~/ansible-lab/ansible]$ ../script/verify.sh 15
+host 1 ok (port 9101)
+host 2 ok (port 9102)
+host 3 ok (port 9103)
+host 4 ok (port 9104)
+host 5 ok (port 9105)
+host 6 ok (port 9106)
+host 7 ok (port 9107)
+host 8 ok (port 9108)
+host 9 ok (port 9109)
+host 10 ok (port 9110)
+host 11 ok (port 9111)
+host 12 ok (port 9112)
+host 13 ok (port 9113)
+host 14 ok (port 9114)
+host 15 ok (port 9115)
+verified: 15/15 ok
+```

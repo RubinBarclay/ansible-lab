@@ -96,6 +96,8 @@ Decide that RQ1–RQ3 stay as they are, and tier the work:
 
 == [ ] Phase 3: Run the experiments
 
+*NOTE:* make a inventory.ini, cfg, and anything ansible needs for 5, 15, 30 hosts. Either a subdir for each, or a simple way to change the values like with the scripts shared vars
+
 - Use `hyperfine` with a reset (`--prepare`) that recreates fresh containers from the image before each run.
 - *Must:* scale test at 5, 15 and 30 hosts with N repetitions each, then the idempotent re-run.
 - *Should* (if time allows): drift scenario and fault injection.
