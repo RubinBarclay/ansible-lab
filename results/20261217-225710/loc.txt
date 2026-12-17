@@ -1,0 +1,5 @@
+  48 script/sequential.sh
+  68 script/parallel.sh
+  32 ansible/playbook.yml
+   8 ansible/templates/index.html.j2
+ 156 total

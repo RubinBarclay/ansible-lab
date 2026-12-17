@@ -78,7 +78,7 @@ Decide that RQ1–RQ3 stay as they are, and tier the work:
 
 *Done when:* curl returns your page from one container, and the nginx install reports 0 B to download.
 
-== [ ] Phase 2: Automate one host, then many
+== [x] Phase 2: Automate one host, then many
 
 - Turn the manual steps into the sequential shell script, then the parallel variant, then the Ansible playbook. Start with 1 host, then 5.
 - Keep the controls identical in all three: the same install flags (`--no-install-recommends` / `install_recommends: false`), no `apt-get update`, the same nginx restart method, and the same SSH host-key settings.
