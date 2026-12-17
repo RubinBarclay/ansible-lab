@@ -25,6 +25,22 @@ start)
       -p "$((WEB_BASE + i)):$((WEB_BASE + i))" \
       "$IMAGE" >/dev/null
   done
+
+  # needed for hyperfine --prepare, wait until sshd is running on every container (give up after 10s)
+  for i in $(seq 1 "$N"); do
+    tries=0
+    until ssh -i "$KEY" -o BatchMode=yes -o StrictHostKeyChecking=no \
+      -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=2 \
+      -p "$((SSH_BASE + i))" "$REMOTE_USER@$TARGET" true 2>/dev/null; do
+      tries=$((tries + 1))
+      if ((tries >= 50)); then
+        echo "host $i: sshd not ready after ~10 s" >&2
+        exit 1
+      fi
+      sleep 0.2
+    done
+  done
+
   echo "started $N containers"
   ;;
 stop)
