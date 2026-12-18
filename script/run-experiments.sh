@@ -84,6 +84,48 @@ for n in ${HOSTS//,/ }; do
 
 done
 
+# Test 3: Ansible settings sweep (forks x strategy, then serial), largest host count only
+SETTINGS_N=$(printf '%s\n' ${HOSTS//,/ } | sort -n | tail -1)
+RESET="{ ./script/containers.sh stop; ./script/containers.sh start $SETTINGS_N; } >> $RESULTS/prepare.log 2>&1"
+
+echo -e "=== ansible settings sweep, $SETTINGS_N hosts ===\n"
+
+# forks: default (5, fixed) / half / full of $SETTINGS_N. sort -un dedups
+# the small-$SETTINGS_N edge case where half collides with the default.
+mapfile -t FORKS_VALUES < <(printf '%s\n' 5 "$((SETTINGS_N / 2))" "$SETTINGS_N" | sort -un)
+# serial has no CLI flag -- needs ansible/playbook-serial.yml (templated serial: key)
+# default (5) / half only. full == no serial at all, same redundant case as above
+mapfile -t SERIAL_VALUES < <(printf '%s\n' 5 "$((SETTINGS_N / 2))" | sort -un)
+
+# One hyperfine call for every cell (forks x strategy, then serial), same as
+# Test 1/2's -n sequential/parallel/ansible -- single comparison table and a
+# single verify log instead of one hyperfine invocation per cell
+SETTINGS_ARGS=()
+for forks in "${FORKS_VALUES[@]}"; do
+  for strategy in linear free; do
+    # forks=5 + linear = cfg default, same as Test 1's ansible entry. skip it
+    if [ "$forks" = 5 ] && [ "$strategy" = linear ]; then
+      continue
+    fi
+    # strategy has no CLI flag either (ansible-core 2.21) -- ANSIBLE_STRATEGY env var
+    cmd="ANSIBLE_CONFIG=ansible/ansible.cfg ANSIBLE_STRATEGY=$strategy ansible-playbook -i ansible/inventory-$SETTINGS_N.ini --forks $forks ansible/playbook.yml"
+    SETTINGS_ARGS+=(-n "f${forks}-${strategy}" "$cmd")
+  done
+done
+for serial_n in "${SERIAL_VALUES[@]}"; do
+  cmd="ANSIBLE_CONFIG=ansible/ansible.cfg ansible-playbook -i ansible/inventory-$SETTINGS_N.ini -e serial_size=$serial_n ansible/playbook-serial.yml"
+  SETTINGS_ARGS+=(-n "serial$serial_n" "$cmd")
+done
+
+hyperfine --runs "$RUNS" \
+  --prepare "$RESET" \
+  --conclude "./script/verify.sh $SETTINGS_N >> $RESULTS/verify-settings-$SETTINGS_N.log 2>&1" \
+  --export-json "$RESULTS/settings-$SETTINGS_N.json" \
+  "${SETTINGS_ARGS[@]}"
+echo
+
+verify_summary "settings, $SETTINGS_N hosts" "$RESULTS/verify-settings-$SETTINGS_N.log" $((${#SETTINGS_ARGS[@]} / 3 * RUNS))
+
 # Remove all containers after tests are done
 ./script/containers.sh stop
 

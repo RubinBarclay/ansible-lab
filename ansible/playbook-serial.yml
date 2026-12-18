@@ -1,0 +1,33 @@
+- name: Configure web servers (serial)
+  hosts: web
+  become: true
+  gather_facts: false
+  serial: "{{ serial_size }}"
+
+  tasks:
+    - name: Install nginx
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+
+    - name: Render index.html
+      ansible.builtin.template:
+        src: index.html.j2
+        dest: /var/www/html/index.html
+        mode: '0644'
+
+    - name: Set listen port
+      ansible.builtin.replace:
+        path: /etc/nginx/sites-available/default
+        regexp: 'listen (\[::\]:)?80 '
+        replace: 'listen \g<1>{{ web_port }} '
+      notify: Reload nginx
+
+    - name: Start nginx
+      ansible.builtin.command:
+        cmd: nginx
+        creates: /run/nginx.pid
+
+  handlers:
+    - name: Reload nginx
+      ansible.builtin.command: nginx -s reload

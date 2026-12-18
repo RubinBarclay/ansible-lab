@@ -100,7 +100,7 @@ Decide that RQ1–RQ3 stay as they are, and tier the work:
 
 - Use `hyperfine` with a reset (`--prepare`) that recreates fresh containers from the image before each run.
 - *Must:* scale test at 5, 15 and 30 hosts with N repetitions each, then the idempotent re-run.
-- *Should* (if time allows): drift scenario and fault injection.
+- *Should* (if time allows): Ansible settings sweep (`forks` 5 vs 15 vs 30, `strategy` linear vs free, optionally `serial`) — dropped earlier for time, back in scope now; reuse the existing harness and inventories. Drift scenario and fault injection remain open too.
 - Record lines of code for each implementation.
 - Save all raw output as CSV files.
 

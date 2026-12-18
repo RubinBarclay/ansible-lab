@@ -531,3 +531,92 @@ Summary
 removed all lab containers
 results in results/20261217-225710
 ```
+
+= Ansible settings sweep: which cells are worth running
+
+Why this test only runs at the largest host count, why the swept values are
+derived (default / half / full) instead of fixed numbers, and which cells
+got cut because they'd just repeat data we already have.
+
+== Why only the largest host count
+
+`forks` is a cap: effective concurrency is `min(forks, num_hosts)`. Testing
+default/half/full at smaller host counts doesn't just waste time — it makes
+the test meaningless, because "half" and "full" collapse into each other
+and into the default once the host count is small enough:
+
+- At a host count equal to the default (5): default, half and full are all
+  ≤ 5, so three runs produce one data point three times.
+- At a host count where half already exceeds the default: full and half
+  are still distinguishable from default, but full and the "genuinely
+  uncapped" ceiling don't separate out until the host count is largest.
+- Only at the largest host count in `$HOSTS` do all three positions
+  (default/half/full) actually impose three different concurrency caps.
+
+So running this only at the largest `n` isn't "good enough to save time" —
+it's the only host count where the test measures what it claims to.
+
+`strategy` (linear vs free) doesn't have that same hard requirement — its
+cost shows up from per-host straggler variance (linear's barrier only costs
+something if one host lags), so it doesn't strictly need the largest n. But
+more hosts means more chance of a straggler appearing, so bundling it into
+the same run is a reasonable, if softer, choice — not a mathematical
+necessity the way forks is. If scale itself turns out to matter for
+`strategy`, that's a different test (strategy swept at each n), not this one.
+
+== Why default / half / full, not fixed numbers
+
+The original sketch used fixed literals (5, 15, 30 for forks; 5, 15 for
+serial). Those only worked because the scale test's own max happened to be
+30 — 15 was "half" and 30 was "full" purely by coincidence. Change `$HOSTS`
+to anything else and that coincidence breaks: at 40 hosts, a fixed `30` is
+still capped, never reaching the uncapped case the test is supposed to
+exercise, and a fixed `15` is no longer half of anything.
+
+So both are now derived from `$SETTINGS_N` (the largest value in `$HOSTS`)
+instead:
+
+- *`forks`*: `5` (Ansible's actual cfg default, fixed — this is a real
+  configuration default, not a fraction of host count, so it doesn't scale)
+  — `$((SETTINGS_N / 2))` (half) — `$SETTINGS_N` (full, guaranteed uncapped
+  by construction, for any host count).
+- *`serial`*: `5` (fixed batch size equal to the forks default — each batch
+  is already saturating the concurrency pool, so this is the cleanest "pure
+  batching, no internal throttling" case) — `$((SETTINGS_N / 2))` (half,
+  guaranteed ≈2 batches, for any host count). Full is intentionally left
+  out — see below.
+
+This keeps the *meaning* of each cell ("uncapped", "two batches") true
+regardless of what `$HOSTS` is, instead of true only for one specific list.
+
+== Odd host counts: integer division rounds down
+
+Bash's `$(( ))` does integer division truncated toward zero, so
+`$((SETTINGS_N / 2))` floors rather than rounding. At 31 hosts that's
+`15`, not `15.5` or `16`. Concretely: `serial=15` over 31 hosts gives
+batches of 15, 15, 1 — three batches, not a clean two-way split — so "half"
+degrades to "roughly half, plus a small leftover batch" on odd totals
+rather than breaking outright. Still a meaningful, reproducible data point,
+just worth naming in the Method section rather than assuming an exact 2x
+split.
+
+The sharper edge case is a *small* `$SETTINGS_N`, not an odd one: if the
+largest host count is small enough that half drops to ≤5, it collides with
+the fixed default value, which is why the script dedupes (`sort -un`)
+before looping — see `run-experiments.sh.proposed`. For the host counts
+actually in scope here (30/40+), this doesn't come up.
+
+== Cells excluded, and why they'd be redundant
+
+- *`forks=5 (default), strategy=linear`* — this is Ansible's cfg default
+  with no override, i.e. the exact command already timed as the "ansible"
+  entry in Test 1's scale test at the largest host count. Re-running it
+  would just reproduce that number under a new label.
+- *`serial=full`* (one batch covering every host) — has no batch boundary
+  to enforce, so it behaves like not using `serial` at all. Same redundancy
+  as the cell above: it duplicates the existing largest-host-count
+  scale-test result instead of adding new information. This is why only
+  the default and half serial values are tested, not a third "full" value.
+
+Net: of the candidate cells (forks × strategy, plus serial values), two are
+dropped for duplicating data the scale test already produced.

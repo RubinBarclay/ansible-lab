@@ -1,0 +1,9 @@
+host 1 ok (port 9101)
+host 2 ok (port 9102)
+verified: 2/2 ok
+host 1 ok (port 9101)
+host 2 ok (port 9102)
+verified: 2/2 ok
+host 1 ok (port 9101)
+host 2 ok (port 9102)
+verified: 2/2 ok

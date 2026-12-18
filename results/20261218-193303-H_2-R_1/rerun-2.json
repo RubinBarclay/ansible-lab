@@ -1,0 +1,61 @@
+{
+  "results": [
+    {
+      "command": "sequential",
+      "mean": 1.99907130768,
+      "stddev": null,
+      "median": 1.99907130768,
+      "user": 0.049319119999999994,
+      "system": 0.023340499999999997,
+      "min": 1.99907130768,
+      "max": 1.99907130768,
+      "times": [
+        1.99907130768
+      ],
+      "memory_usage_byte": [
+        49188864
+      ],
+      "exit_codes": [
+        0
+      ]
+    },
+    {
+      "command": "parallel",
+      "mean": 1.07516431168,
+      "stddev": null,
+      "median": 1.07516431168,
+      "user": 0.05152812,
+      "system": 0.025508499999999996,
+      "min": 1.07516431168,
+      "max": 1.07516431168,
+      "times": [
+        1.07516431168
+      ],
+      "memory_usage_byte": [
+        49188864
+      ],
+      "exit_codes": [
+        0
+      ]
+    },
+    {
+      "command": "ansible",
+      "mean": 3.16896402668,
+      "stddev": null,
+      "median": 3.16896402668,
+      "user": 1.17248212,
+      "system": 0.2847405,
+      "min": 3.16896402668,
+      "max": 3.16896402668,
+      "times": [
+        3.16896402668
+      ],
+      "memory_usage_byte": [
+        60612608
+      ],
+      "exit_codes": [
+        0
+      ]
+    }
+  ]
+}
