@@ -1,0 +1,30 @@
+host 1 ok (port 9101)
+host 2 ok (port 9102)
+host 3 ok (port 9103)
+host 4 ok (port 9104)
+verified: 4/4 ok
+host 1 ok (port 9101)
+host 2 ok (port 9102)
+host 3 ok (port 9103)
+host 4 ok (port 9104)
+verified: 4/4 ok
+host 1 ok (port 9101)
+host 2 ok (port 9102)
+host 3 ok (port 9103)
+host 4 ok (port 9104)
+verified: 4/4 ok
+host 1 ok (port 9101)
+host 2 ok (port 9102)
+host 3 ok (port 9103)
+host 4 ok (port 9104)
+verified: 4/4 ok
+host 1 ok (port 9101)
+host 2 ok (port 9102)
+host 3 ok (port 9103)
+host 4 ok (port 9104)
+verified: 4/4 ok
+host 1 ok (port 9101)
+host 2 ok (port 9102)
+host 3 ok (port 9103)
+host 4 ok (port 9104)
+verified: 4/4 ok

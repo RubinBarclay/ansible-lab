@@ -492,3 +492,42 @@ host 14 ok (port 9114)
 host 15 ok (port 9115)
 verified: 15/15 ok
 ```
+
+= run-experiments.sh (hyperfine testing script)
+== nix-shell environment
+```
+cd ~/ansible-lab
+nix-shell -p hyperfine jq ansible
+```
+== first test (1 host, 1 run)
+```
+[nix-shell:~/ansible-lab]$ HOSTS=1 ./script/run-experiments.sh 1
+Benchmark 1: sequential
+  Time (abs ≡):         2.904 s               [User: 0.036 s, System: 0.009 s]
+
+Benchmark 2: parallel
+  Time (abs ≡):         2.537 s               [User: 0.038 s, System: 0.010 s]
+
+Benchmark 3: ansible
+  Time (abs ≡):         5.590 s               [User: 0.994 s, System: 0.327 s]
+
+Summary
+  parallel ran
+    1.14 times faster than sequential
+    2.20 times faster than ansible
+Benchmark 1: sequential
+  Time (abs ≡):        966.4 ms               [User: 18.8 ms, System: 19.5 ms]
+
+Benchmark 2: parallel
+  Time (abs ≡):        981.5 ms               [User: 21.0 ms, System: 20.6 ms]
+
+Benchmark 3: ansible
+  Time (abs ≡):         2.976 s               [User: 0.991 s, System: 0.198 s]
+
+Summary
+  sequential ran
+    1.02 times faster than parallel
+    3.08 times faster than ansible
+removed all lab containers
+results in results/20261217-225710
+```

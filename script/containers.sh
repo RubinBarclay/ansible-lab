@@ -41,11 +41,11 @@ start)
     done
   done
 
-  echo "started $N containers"
+  echo -e "started $N containers\n"
   ;;
 stop)
   podman ps -aq --filter name='^lab-' | xargs -r podman rm -f >/dev/null
-  echo "removed all lab containers"
+  echo -e "removed all lab containers\n"
   ;;
 *)
   usage

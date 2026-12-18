@@ -1,4 +1,0 @@
-tool,hosts,run,seconds,exit_code
-"sequential","1",1,0.9663519259200001,0
-"parallel","1",1,0.98153508692,0
-"ansible","1",1,2.97576004192,0
